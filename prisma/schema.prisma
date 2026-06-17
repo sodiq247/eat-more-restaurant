@@ -1,0 +1,136 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String        @id @default(uuid())
+  name          String?
+  email         String        @unique
+  password      String?       // Nullable for OAuth accounts
+  image         String?
+  role          String        @default("CUSTOMER") // "CUSTOMER" or "ADMIN"
+  loyaltyPoints Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  orders        Order[]
+  reservations  Reservation[]
+}
+
+model Category {
+  id        String     @id @default(uuid())
+  name      String     @unique
+  slug      String     @unique
+  items     MenuItem[]
+  createdAt DateTime   @default(now())
+}
+
+model MenuItem {
+  id          String      @id @default(uuid())
+  name        String
+  description String
+  price       Float
+  imageUrl    String
+  categoryId  String
+  category    Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  dietaryTags String      @default("") // Comma-separated list like "VEGAN,GLUTEN_FREE,SPICY"
+  isFeatured  Boolean     @default(false)
+  isPopular   Boolean     @default(false)
+  isAvailable Boolean     @default(true)
+  prepTime    Int         @default(15) // Prep time in minutes
+  orderItems  OrderItem[]
+  reviews     Review[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Order {
+  id             String      @id @default(uuid())
+  userId         String?
+  user           User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName   String
+  customerEmail  String
+  customerPhone  String
+  status         String      @default("PENDING") // "PENDING", "CONFIRMED", "PREPARING", "EN_ROUTE", "DELIVERED", "CANCELLED"
+  subtotal       Float
+  tax            Float
+  deliveryFee    Float       @default(0)
+  total          Float
+  deliveryMethod String      @default("DELIVERY") // "DELIVERY" or "PICKUP"
+  address        String?
+  paymentMethod  String      @default("CASH") // "STRIPE", "PAYSTACK", "CASH"
+  paymentStatus  String      @default("PENDING") // "PENDING", "PAID", "FAILED"
+  notes          String?
+  orderItems     OrderItem[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  quantity   Int
+  price      Float    // Price at the time of purchase
+}
+
+model Reservation {
+  id              String   @id @default(uuid())
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name            String
+  email           String
+  phone           String
+  date            String   // ISO date string "YYYY-MM-DD"
+  time            String   // e.g. "18:00"
+  guestCount      Int
+  tableNumber     Int?     // Assigned table number (optional)
+  specialRequests String?
+  status          String   @default("PENDING") // "PENDING", "CONFIRMED", "CANCELLED"
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model CateringInquiry {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  phone       String
+  eventDate   String   // ISO date string "YYYY-MM-DD"
+  guestCount  Int
+  eventType   String   // e.g., "Wedding", "Corporate", "Birthday"
+  packageType String   // e.g., "Bronze", "Silver", "Gold", "Platinum"
+  notes       String?
+  status      String   @default("PENDING") // "PENDING", "CONTACTED", "BOOKED", "CANCELLED"
+  createdAt   DateTime @default(now())
+}
+
+model BlogPost {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  content     String
+  summary     String
+  imageUrl    String
+  author      String   @default("Chef de Cuisine")
+  tags        String   @default("") // Comma-separated list like "Recipes,Events,News"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Review {
+  id         String    @id @default(uuid())
+  rating     Int
+  name       String
+  comment    String
+  menuItemId String?
+  menuItem   MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  approved   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+}
